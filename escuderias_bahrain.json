@@ -1,0 +1,89 @@
+{
+    "lluvia_qualy": false,
+    "peso_qualy": 0.85,
+    "peso_constructores": 0.15000000000000002,
+    "escuderias": [
+        {
+            "nombre": "McLaren",
+            "tiempo_qualy_s": 89.841,
+            "puntos_constructores": 833,
+            "rendimiento_qualy": 1.0,
+            "rendimiento_constructores": 1.0,
+            "rendimiento": 1.0
+        },
+        {
+            "nombre": "Mercedes",
+            "tiempo_qualy_s": 90.009,
+            "puntos_constructores": 469,
+            "rendimiento_qualy": 0.9981,
+            "rendimiento_constructores": 0.9891,
+            "rendimiento": 0.9968
+        },
+        {
+            "nombre": "Ferrari",
+            "tiempo_qualy_s": 90.175,
+            "puntos_constructores": 398,
+            "rendimiento_qualy": 0.9963,
+            "rendimiento_constructores": 0.9869,
+            "rendimiento": 0.9949
+        },
+        {
+            "nombre": "Alpine",
+            "tiempo_qualy_s": 90.216,
+            "puntos_constructores": 22,
+            "rendimiento_qualy": 0.9958,
+            "rendimiento_constructores": 0.9757,
+            "rendimiento": 0.9928
+        },
+        {
+            "nombre": "Red Bull Racing",
+            "tiempo_qualy_s": 90.423,
+            "puntos_constructores": 451,
+            "rendimiento_qualy": 0.9936,
+            "rendimiento_constructores": 0.9885,
+            "rendimiento": 0.9928
+        },
+        {
+            "nombre": "Williams",
+            "tiempo_qualy_s": 90.68,
+            "puntos_constructores": 137,
+            "rendimiento_qualy": 0.9907,
+            "rendimiento_constructores": 0.9791,
+            "rendimiento": 0.989
+        },
+        {
+            "nombre": "Racing Bulls",
+            "tiempo_qualy_s": 91.271,
+            "puntos_constructores": 92,
+            "rendimiento_qualy": 0.9843,
+            "rendimiento_constructores": 0.9778,
+            "rendimiento": 0.9833
+        },
+        {
+            "nombre": "Haas F1 Team",
+            "tiempo_qualy_s": 91.594,
+            "puntos_constructores": 79,
+            "rendimiento_qualy": 0.9809,
+            "rendimiento_constructores": 0.9774,
+            "rendimiento": 0.9803
+        },
+        {
+            "nombre": "Aston Martin",
+            "tiempo_qualy_s": 91.634,
+            "puntos_constructores": 89,
+            "rendimiento_qualy": 0.9804,
+            "rendimiento_constructores": 0.9777,
+            "rendimiento": 0.98
+        },
+        {
+            "nombre": "Kick Sauber",
+            "tiempo_qualy_s": 92.067,
+            "puntos_constructores": 70,
+            "rendimiento_qualy": 0.9758,
+            "rendimiento_constructores": 0.9771,
+            "rendimiento": 0.976
+        }
+    ],
+    "gp": "Bahrain",
+    "year": 2025
+}

@@ -46,27 +46,49 @@
     {
         "id": 4,
         "distancia_inicio": 792,
-        "longitud_m": 512,
+        "longitud_m": 209,
         "tipo": "RECTA",
-        "avg_speed_kmh": 251,
+        "avg_speed_kmh": 208,
         "min_speed_kmh": 146,
+        "max_speed_kmh": 248,
+        "drs": false,
+        "prob_adelantar": 1.0
+    },
+    {
+        "id": 5,
+        "distancia_inicio": 1001,
+        "longitud_m": 303,
+        "tipo": "RECTA",
+        "avg_speed_kmh": 280,
+        "min_speed_kmh": 248,
         "max_speed_kmh": 300,
         "drs": true,
         "prob_adelantar": 1.0
     },
     {
-        "id": 5,
+        "id": 6,
         "distancia_inicio": 1304,
-        "longitud_m": 102,
+        "longitud_m": 34,
         "tipo": "CURVA",
-        "avg_speed_kmh": 303,
-        "min_speed_kmh": 287,
-        "max_speed_kmh": 307,
+        "avg_speed_kmh": 302,
+        "min_speed_kmh": 301,
+        "max_speed_kmh": 303,
         "drs": true,
         "prob_adelantar": 0.2
     },
     {
-        "id": 6,
+        "id": 7,
+        "distancia_inicio": 1338,
+        "longitud_m": 68,
+        "tipo": "CURVA",
+        "avg_speed_kmh": 303,
+        "min_speed_kmh": 287,
+        "max_speed_kmh": 307,
+        "drs": false,
+        "prob_adelantar": 0.2
+    },
+    {
+        "id": 8,
         "distancia_inicio": 1406,
         "longitud_m": 88,
         "tipo": "FRENADA",
@@ -77,7 +99,7 @@
         "prob_adelantar": 0.8
     },
     {
-        "id": 7,
+        "id": 9,
         "distancia_inicio": 1494,
         "longitud_m": 81,
         "tipo": "CURVA",
@@ -88,7 +110,7 @@
         "prob_adelantar": 0.2
     },
     {
-        "id": 8,
+        "id": 10,
         "distancia_inicio": 1575,
         "longitud_m": 209,
         "tipo": "RECTA",
@@ -99,7 +121,7 @@
         "prob_adelantar": 1.0
     },
     {
-        "id": 9,
+        "id": 11,
         "distancia_inicio": 1784,
         "longitud_m": 96,
         "tipo": "CURVA",
@@ -110,7 +132,7 @@
         "prob_adelantar": 0.2
     },
     {
-        "id": 10,
+        "id": 12,
         "distancia_inicio": 1880,
         "longitud_m": 248,
         "tipo": "RECTA",
@@ -121,7 +143,7 @@
         "prob_adelantar": 1.0
     },
     {
-        "id": 11,
+        "id": 13,
         "distancia_inicio": 2128,
         "longitud_m": 104,
         "tipo": "FRENADA",
@@ -132,7 +154,7 @@
         "prob_adelantar": 0.8
     },
     {
-        "id": 12,
+        "id": 14,
         "distancia_inicio": 2232,
         "longitud_m": 42,
         "tipo": "CURVA",
@@ -143,7 +165,7 @@
         "prob_adelantar": 0.2
     },
     {
-        "id": 13,
+        "id": 15,
         "distancia_inicio": 2274,
         "longitud_m": 309,
         "tipo": "RECTA",
@@ -154,7 +176,7 @@
         "prob_adelantar": 1.0
     },
     {
-        "id": 14,
+        "id": 16,
         "distancia_inicio": 2583,
         "longitud_m": 99,
         "tipo": "FRENADA",
@@ -165,7 +187,7 @@
         "prob_adelantar": 0.8
     },
     {
-        "id": 15,
+        "id": 17,
         "distancia_inicio": 2682,
         "longitud_m": 53,
         "tipo": "CURVA",
@@ -176,18 +198,29 @@
         "prob_adelantar": 0.2
     },
     {
-        "id": 16,
+        "id": 18,
         "distancia_inicio": 2735,
-        "longitud_m": 575,
+        "longitud_m": 33,
         "tipo": "RECTA",
-        "avg_speed_kmh": 260,
+        "avg_speed_kmh": 136,
         "min_speed_kmh": 115,
+        "max_speed_kmh": 155,
+        "drs": false,
+        "prob_adelantar": 1.0
+    },
+    {
+        "id": 19,
+        "distancia_inicio": 2768,
+        "longitud_m": 542,
+        "tipo": "RECTA",
+        "avg_speed_kmh": 267,
+        "min_speed_kmh": 156,
         "max_speed_kmh": 311,
         "drs": true,
         "prob_adelantar": 1.0
     },
     {
-        "id": 17,
+        "id": 20,
         "distancia_inicio": 3310,
         "longitud_m": 109,
         "tipo": "FRENADA",
@@ -198,7 +231,7 @@
         "prob_adelantar": 0.8
     },
     {
-        "id": 18,
+        "id": 21,
         "distancia_inicio": 3419,
         "longitud_m": 39,
         "tipo": "CURVA",
@@ -209,7 +242,7 @@
         "prob_adelantar": 0.2
     },
     {
-        "id": 19,
+        "id": 22,
         "distancia_inicio": 3458,
         "longitud_m": 491,
         "tipo": "RECTA",
@@ -220,7 +253,7 @@
         "prob_adelantar": 1.0
     },
     {
-        "id": 20,
+        "id": 23,
         "distancia_inicio": 3949,
         "longitud_m": 31,
         "tipo": "CURVA",
@@ -231,7 +264,7 @@
         "prob_adelantar": 0.2
     },
     {
-        "id": 21,
+        "id": 24,
         "distancia_inicio": 3980,
         "longitud_m": 77,
         "tipo": "FRENADA",
@@ -242,7 +275,7 @@
         "prob_adelantar": 0.8
     },
     {
-        "id": 22,
+        "id": 25,
         "distancia_inicio": 4057,
         "longitud_m": 62,
         "tipo": "CURVA",
@@ -253,7 +286,7 @@
         "prob_adelantar": 0.2
     },
     {
-        "id": 23,
+        "id": 26,
         "distancia_inicio": 4119,
         "longitud_m": 599,
         "tipo": "RECTA",
@@ -264,7 +297,7 @@
         "prob_adelantar": 1.0
     },
     {
-        "id": 24,
+        "id": 27,
         "distancia_inicio": 4718,
         "longitud_m": 63,
         "tipo": "CURVA",
@@ -275,7 +308,7 @@
         "prob_adelantar": 0.2
     },
     {
-        "id": 25,
+        "id": 28,
         "distancia_inicio": 4781,
         "longitud_m": 81,
         "tipo": "FRENADA",
@@ -286,7 +319,7 @@
         "prob_adelantar": 0.8
     },
     {
-        "id": 26,
+        "id": 29,
         "distancia_inicio": 4862,
         "longitud_m": 50,
         "tipo": "CURVA",
@@ -297,12 +330,23 @@
         "prob_adelantar": 0.2
     },
     {
-        "id": 27,
+        "id": 30,
         "distancia_inicio": 4912,
-        "longitud_m": 457,
+        "longitud_m": 350,
         "tipo": "RECTA",
-        "avg_speed_kmh": 243,
+        "avg_speed_kmh": 231,
         "min_speed_kmh": 139,
+        "max_speed_kmh": 274,
+        "drs": false,
+        "prob_adelantar": 1.0
+    },
+    {
+        "id": 31,
+        "distancia_inicio": 5262,
+        "longitud_m": 107,
+        "tipo": "RECTA",
+        "avg_speed_kmh": 283,
+        "min_speed_kmh": 274,
         "max_speed_kmh": 290,
         "drs": true,
         "prob_adelantar": 1.0

@@ -2,6 +2,7 @@ import json
 import os
 import fastf1
 import numpy as np
+import pandas as pd
 
 # 1. Configuración de Cache (Obligatorio para que FastF1 vaya rápido)
 # Crea una carpeta llamada 'cache' en el mismo lugar que este script
@@ -15,50 +16,65 @@ PROBABILIDAD_ADELANTAR = {
     "CURVA": 0.2,    # Difícil pasar en curva
 }
 
+# Puntos finales del Campeonato de Constructores F1 2025
+CONSTRUCTORES_2025 = {
+    "McLaren": 833,
+    "Mercedes": 469,
+    "Red Bull Racing": 451,
+    "Ferrari": 398,
+    "Williams": 137,
+    "Racing Bulls": 92,
+    "Aston Martin": 89,
+    "Haas F1 Team": 79,
+    "Kick Sauber": 70,
+    "Alpine": 22,
+}
 
-def _clasificar_metros(throttle_1m, brake_1m):
-    """Clasifica cada metro de la pista en FRENADA, RECTA o CURVA."""
-    tipos = []
-    for throttle, brake in zip(throttle_1m, brake_1m):
+
+def _clasificar_metros(throttle_1m, brake_1m, drs_1m):
+    """Clasifica cada metro de la pista como (tipo, drs)."""
+    etiquetas = []
+    for throttle, brake, drs in zip(throttle_1m, brake_1m, drs_1m):
         if brake:
-            tipos.append("FRENADA")
+            tipo = "FRENADA"
         elif throttle > 80:
-            tipos.append("RECTA")
+            tipo = "RECTA"
         else:
-            tipos.append("CURVA")
-    return tipos
+            tipo = "CURVA"
+        etiquetas.append((tipo, bool(drs)))
+    return etiquetas
 
 
-def _agrupar_tramos(tipos):
-    """Agrupa metros consecutivos del mismo tipo en tramos [inicio, fin, tipo]."""
-    if not tipos:
+def _agrupar_tramos(etiquetas):
+    """Agrupa metros consecutivos con la misma etiqueta (tipo, drs) en [inicio, fin, etiqueta]."""
+    if not etiquetas:
         return []
 
     tramos = []
     inicio = 0
-    tipo_actual = tipos[0]
+    etiqueta_actual = etiquetas[0]
 
-    for i in range(1, len(tipos)):
-        if tipos[i] != tipo_actual:
-            tramos.append([inicio, i, tipo_actual])
+    for i in range(1, len(etiquetas)):
+        if etiquetas[i] != etiqueta_actual:
+            tramos.append([inicio, i, etiqueta_actual])
             inicio = i
-            tipo_actual = tipos[i]
+            etiqueta_actual = etiquetas[i]
 
-    tramos.append([inicio, len(tipos), tipo_actual])
+    tramos.append([inicio, len(etiquetas), etiqueta_actual])
     return tramos
 
 
 def _fusionar_consecutivos(tramos):
-    """Une tramos adyacentes que hayan quedado con el mismo tipo."""
+    """Une tramos adyacentes que hayan quedado con el mismo etiqueta (tipo, drs)."""
     if not tramos:
         return []
 
     resultado = [tramos[0][:]]
-    for inicio, fin, tipo in tramos[1:]:
-        if tipo == resultado[-1][2]:
+    for inicio, fin, etiqueta in tramos[1:]:
+        if etiqueta == resultado[-1][2]:
             resultado[-1][1] = fin
         else:
-            resultado.append([inicio, fin, tipo])
+            resultado.append([inicio, fin, etiqueta])
     return resultado
 
 
@@ -90,14 +106,8 @@ def _suavizar_tramos(tramos, min_longitud):
     return tramos
 
 
-def generar_mapa_circuito(year, gp, driver, min_longitud_sector=30):
-    print(f"--- Descargando datos de {gp} {year} para {driver} ---")
-
-    # Cargamos la sesión de Clasificación (Q) porque es donde van más rápido
-    session = fastf1.get_session(year, gp, 'Q')
-    session.load()
-
-    # Seleccionamos la vuelta más rápida del piloto
+def _construir_mapa_desde_sesion(session, driver, min_longitud_sector=30):
+    """Construye la lista de sectores semánticos a partir de una sesión ya cargada."""
     lap = session.laps.pick_drivers(driver).pick_fastest()
     telemetry = lap.get_telemetry().sort_values('Distance').drop_duplicates(subset='Distance')
 
@@ -105,14 +115,13 @@ def generar_mapa_circuito(year, gp, driver, min_longitud_sector=30):
     distancia_total = int(np.floor(dist_old[-1]))
     dist_1m = np.arange(0, distancia_total, 1)
 
-    # Remuestreo uniforme cada 1 metro
     speed_1m = np.interp(dist_1m, dist_old, telemetry['Speed'].to_numpy())
     throttle_1m = np.interp(dist_1m, dist_old, telemetry['Throttle'].to_numpy())
     brake_1m = np.interp(dist_1m, dist_old, telemetry['Brake'].astype(float).to_numpy()) >= 0.5
     drs_1m = np.interp(dist_1m, dist_old, (telemetry['DRS'] > 8).astype(float).to_numpy()) >= 0.5
 
-    tipos_1m = _clasificar_metros(throttle_1m, brake_1m)
-    tramos = _suavizar_tramos(_agrupar_tramos(tipos_1m), min_longitud_sector)
+    etiquetas_1m = _clasificar_metros(throttle_1m, brake_1m, drs_1m)
+    tramos = _suavizar_tramos(_agrupar_tramos(etiquetas_1m), min_longitud_sector)
 
     print(
         f"Analizando vuelta de {distancia_total}m en {len(tramos)} sectores semánticos "
@@ -120,9 +129,8 @@ def generar_mapa_circuito(year, gp, driver, min_longitud_sector=30):
     )
 
     mapa_circuito = []
-    for idx, (inicio, fin, tipo_sector) in enumerate(tramos):
+    for idx, (inicio, fin, (tipo_sector, drs_active)) in enumerate(tramos):
         vel_tramo = speed_1m[inicio:fin]
-        drs_active = bool(np.any(drs_1m[inicio:fin]))
 
         sector_info = {
             "id": idx,
@@ -140,10 +148,84 @@ def generar_mapa_circuito(year, gp, driver, min_longitud_sector=30):
     return mapa_circuito
 
 
+def calcular_escuderias_sesion(session, puntos_constructores=None):
+    """
+    Calcula el rendimiento de las escuderías combinando Qualy y Constructores.
+    - Seco:   85% Qualy + 15% Constructores
+    - Lluvia: 60% Qualy + 40% Constructores
+    """
+    if puntos_constructores is None:
+        puntos_constructores = CONSTRUCTORES_2025
+
+    lluvia = False
+    if hasattr(session, 'weather_data') and 'Rainfall' in session.weather_data:
+        lluvia = bool(session.weather_data['Rainfall'].any())
+
+    peso_qualy = 0.60 if lluvia else 0.85
+    peso_constructores = 1.0 - peso_qualy
+
+    pole_lap = session.laps.pick_fastest()
+    tiempo_pole = pole_lap['LapTime'].total_seconds()
+    max_pts = max(puntos_constructores.values())
+
+    equipos_sesion = sorted(session.laps['Team'].dropna().unique())
+    escuderias = []
+
+    for equipo in equipos_sesion:
+        pts = puntos_constructores.get(equipo, 0)
+        rend_constructores = 0.975 + 0.025 * (pts / max_pts)
+
+        fastest_team = session.laps.pick_teams(equipo).pick_fastest()
+        if fastest_team is not None and pd.notna(fastest_team['LapTime']):
+            tiempo_qualy = fastest_team['LapTime'].total_seconds()
+            rend_qualy = max(0.94, min(1.0, tiempo_pole / tiempo_qualy))
+        else:
+            tiempo_qualy = None
+            rend_qualy = rend_constructores
+
+        rendimiento = round(peso_qualy * rend_qualy + peso_constructores * rend_constructores, 4)
+
+        escuderias.append({
+            "nombre": equipo,
+            "tiempo_qualy_s": round(tiempo_qualy, 3) if tiempo_qualy is not None else None,
+            "puntos_constructores": int(pts),
+            "rendimiento_qualy": round(rend_qualy, 4),
+            "rendimiento_constructores": round(rend_constructores, 4),
+            "rendimiento": rendimiento,
+        })
+
+    escuderias.sort(key=lambda e: e['rendimiento'], reverse=True)
+    return {
+        "lluvia_qualy": lluvia,
+        "peso_qualy": peso_qualy,
+        "peso_constructores": peso_constructores,
+        "escuderias": escuderias,
+    }
+
+
+def generar_mapa_circuito(year, gp, driver, min_longitud_sector=30, incluir_escuderias=False):
+    print(f"--- Descargando datos de {gp} {year} para {driver} ---")
+
+    # Cargamos la sesión de Clasificación (Q) porque es donde van más rápido
+    session = fastf1.get_session(year, gp, 'Q')
+    session.load()
+
+    mapa_circuito = _construir_mapa_desde_sesion(session, driver, min_longitud_sector)
+    if not incluir_escuderias:
+        return mapa_circuito
+
+    datos_escuderias = calcular_escuderias_sesion(session)
+    datos_escuderias["gp"] = gp
+    datos_escuderias["year"] = year
+    return mapa_circuito, datos_escuderias
+
+
 # --- PRUEBA DEL SCRIPT ---
 if __name__ == "__main__":
     # Usamos la pole de piastri en 2025 como referencia
-    mapa = generar_mapa_circuito(2025, 'Bahrain', 'PIA', min_longitud_sector=30)
+    mapa, datos_escuderias = generar_mapa_circuito(
+        2025, 'Bahrain', 'PIA', min_longitud_sector=30, incluir_escuderias=True
+    )
 
     print("\n--- MAPA GENERADO EXITOSAMENTE ---")
     print(f"{'SEC':<4} {'DIST':<6} {'LONG':<6} {'TIPO':<10} {'VEL_AVG':<9} {'VEL_MIN':<9} {'VEL_MAX':<9} {'DRS':<5} {'ADELANTAR'}")
@@ -163,3 +245,21 @@ if __name__ == "__main__":
     with open('mapa_bahrain.json', 'w') as f:
         json.dump(mapa, f, indent=4)
     print("Mapa guardado en 'mapa_bahrain.json'")
+
+    print(
+        f"\n--- ESCUDERÍAS ({'LLUVIA' if datos_escuderias['lluvia_qualy'] else 'SECO'}: "
+        f"{int(datos_escuderias['peso_qualy']*100)}% Q / "
+        f"{int(datos_escuderias['peso_constructores']*100)}% C) ---"
+    )
+    print(f"{'ESCUDERÍA':<18} {'QUALY(s)':<10} {'PTS':<5} {'REND_Q':<8} {'REND_C':<8} {'FINAL'}")
+    print("-" * 62)
+    for e in datos_escuderias['escuderias']:
+        q_str = f"{e['tiempo_qualy_s']:.3f}" if e['tiempo_qualy_s'] is not None else "N/A"
+        print(
+            f"{e['nombre']:<18} {q_str:<10} {e['puntos_constructores']:<5} "
+            f"{e['rendimiento_qualy']:<8.4f} {e['rendimiento_constructores']:<8.4f} {e['rendimiento']:.4f}"
+        )
+
+    with open('escuderias_bahrain.json', 'w') as f:
+        json.dump(datos_escuderias, f, indent=4)
+    print("\nEscuderías guardadas en 'escuderias_bahrain.json'")
