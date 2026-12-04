@@ -156,7 +156,7 @@ class F1Env:
                 factor_velocidad = 0.90
                 gasto_bateria = 15.0
                 gasto_goma = 3.5
-                recompensa_extra = -20
+                recompensa_extra = -100
             else:
                 factor_velocidad = 1.05
                 gasto_bateria = 15.0
