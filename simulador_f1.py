@@ -12,10 +12,10 @@ ACCIONES = [0, 1, 2, 3, 4]
 
 # (factor_velocidad, gasto_bateria_base, gasto_goma_base) por longitud de referencia
 MODOS_CONDUCCION = {
-    1: (1.02, 3.0, 1.5),    # PUSH
-    2: (1.00, -1.5, 1.0),   # MAINTAIN
-    3: (0.95, -4.0, 0.5),   # LIFT & COAST
-    4: (0.90, -2.5, 0.15),  # COOL TIRES
+    1: (1.02, 3.0, 0.60),   # PUSH
+    2: (1.00, -1.5, 0.40),  # MAINTAIN
+    3: (0.95, -4.0, 0.20),  # LIFT & COAST
+    4: (0.90, -2.5, 0.06),  # COOL TIRES
 }
 
 PERFILES_RIVAL = ("AGRESIVO", "EQUILIBRADO", "CONSERVADOR")
@@ -74,20 +74,34 @@ class F1Env:
         self.vuelta = 0
         self.gap_segundos = 0.5
         self.ritmo_rival = 1 # 0: Cayendo/Lento, 1: Normal, 2: Defendiendo/Rápido
+        self.tiempo_episodio = 0.0
+        self.ultimo_delta = 0.0
+        self.ultimo_intento_fallido = False
         self.game_over = False
 
-    def reset(self):
-        """Reinicia la carrera para un nuevo episodio."""
+    def reset(
+        self, bat_agente=100.0, goma_agente=100.0,
+        bat_rival=100.0, goma_rival=100.0, gap_inicial=None,
+        sector_inicial=0,
+    ):
+        """Reinicia la carrera para un nuevo episodio con recursos, gap y sector iniciales opcionales."""
         self.agent.reset()
         self.rival.reset()
+        self.agent.bateria = float(np.clip(bat_agente, 0, 100))
+        self.agent.neumaticos = float(np.clip(goma_agente, 0, 100))
+        self.rival.bateria = float(np.clip(bat_rival, 0, 100))
+        self.rival.neumaticos = float(np.clip(goma_rival, 0, 100))
 
-        self.sector_index = 0
+        self.sector_index = int(sector_inicial) % len(self.track)
         self.vuelta = 0
 
         # Iniciamos con gap y perfil de rival variados para entrenar generalización
-        self.gap_segundos = random.uniform(0.2, 1.8)
+        self.gap_segundos = float(gap_inicial) if gap_inicial is not None else random.uniform(0.2, 1.8)
         self.perfil_rival = self.perfil_rival_fijo or random.choice(PERFILES_RIVAL)
         self.ritmo_rival = 1
+        self.tiempo_episodio = 0.0
+        self.ultimo_delta = 0.0
+        self.ultimo_intento_fallido = False
         self.game_over = False
 
         return self._obtener_estado()
@@ -117,7 +131,10 @@ class F1Env:
             return 3 # Lift & Coast
         return 2 # Maintain
 
-    def _velocidad_y_consumos(self, auto, accion, limite_fisico, factor_long, factor_sector, drs_disponible=False):
+    def _velocidad_y_consumos(
+        self, auto, accion, limite_fisico, factor_long, factor_sector,
+        drs_disponible=False, aire_sucio=False
+    ):
         """Calcula velocidad efectiva y consumos para modos continuos (1..4)."""
         factor_vel, gasto_bat_base, gasto_goma_base = MODOS_CONDUCCION[accion]
         gasto_bateria = gasto_bat_base * factor_long
@@ -125,6 +142,9 @@ class F1Env:
 
         if drs_disponible and accion <= 1:
             factor_vel += 0.025
+        if aire_sucio:
+            factor_vel -= 0.015
+            gasto_goma *= 1.20
 
         if auto.bateria <= 5 and accion < 2:
             factor_vel = 0.95
@@ -144,26 +164,35 @@ class F1Env:
         factor_long = longitud_m / LONGITUD_REF_SECTOR
         factor_sector = FACTOR_DESGASTE_SECTOR.get(tipo_sector, 1.0)
         drs_disponible = bool(sector_actual.get('drs', False)) and (self.gap_segundos <= 1.0)
+        aire_sucio = (tipo_sector == "CURVA") and (self.gap_segundos <= 1.2)
 
         # =========================================
         # 1. FÍSICA DEL AGENTE (TU AUTO)
         # =========================================
         recompensa_extra = 0
+        self.ultimo_intento_fallido = False
 
         if accion == 0: # OVERTAKE
-            prob_efectiva = min(1.0, prob_adelantar + (0.10 if drs_disponible else 0.0))
+            if self.gap_segundos > 0.8:
+                prob_efectiva = 0.0
+            else:
+                prob_efectiva = min(1.0, prob_adelantar + (0.10 if drs_disponible else 0.0))
             if random.random() > prob_efectiva:
                 factor_velocidad = 0.90
                 gasto_bateria = 15.0
-                gasto_goma = 3.5
+                gasto_goma = 1.5
                 recompensa_extra = -100
+                self.ultimo_intento_fallido = True
             else:
                 factor_velocidad = 1.05
                 gasto_bateria = 15.0
-                gasto_goma = 2.0 + (0.5 * factor_long * factor_sector)
+                gasto_goma = 0.8 + (0.2 * factor_long * factor_sector)
 
             if drs_disponible:
                 factor_velocidad += 0.025
+            if aire_sucio:
+                factor_velocidad -= 0.015
+                gasto_goma *= 1.20
             if self.agent.bateria <= 5:
                 factor_velocidad = 0.95
 
@@ -171,8 +200,12 @@ class F1Env:
             vel_agente = limite_fisico * self.agent.rendimiento * factor_vel_final
         else:
             vel_agente, gasto_bateria, gasto_goma = self._velocidad_y_consumos(
-                self.agent, accion, limite_fisico, factor_long, factor_sector, drs_disponible
+                self.agent, accion, limite_fisico, factor_long, factor_sector,
+                drs_disponible, aire_sucio
             )
+
+        if self.agent.bateria <= 5 and accion < 2:
+            recompensa_extra -= 10
 
         # =========================================
         # 2. FÍSICA DEL RIVAL (CON PERFIL Y RECURSOS)
@@ -205,6 +238,8 @@ class F1Env:
         t_rival = dist / (max(vel_rival, 10) / 3600)
 
         delta = t_rival - t_agente # Positivo = Recortaste tiempo
+        self.tiempo_episodio += t_agente
+        self.ultimo_delta = delta
         self.gap_segundos -= delta
 
         # Actualizar recursos (con límites 0-100)
@@ -216,7 +251,7 @@ class F1Env:
         # =========================================
         # 4. RECOMPENSAS
         # =========================================
-        recompensa = (delta * 100) + recompensa_extra
+        recompensa = (delta * 20) + recompensa_extra
 
         # ADELANTAMIENTO
         if self.gap_segundos <= 0:
